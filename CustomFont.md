@@ -26,7 +26,7 @@ txt 文本文件可以换行，也可以存在重复的字符。但不能含有 
 
 ## 将 txt 转换成 bdfconv 所需要的 map
 
-```
+```bash
 echo '32-128,' > myfont.map
 cat str.txt | iconv -f utf-8 -t c99 | sed 's/\\u\([0-9a-f]\{4\}\)/\$\1,\n/g' | sort | uniq | sed '/^$/d' | tr '/a-f/' '/A-F/' >> myfont.map
 # Mac
@@ -50,3 +50,89 @@ $786E,
 $83DC,
 $8FD4,
 ```
+
+## 使用 bdfconv 转换
+
+因为文泉驿点阵宋体本身的问题，需要修改一下原始的 bdfconv 代码：
+
+```diff
+--- a/tools/font/bdfconv/bdf_glyph.c
++++ b/tools/font/bdfconv/bdf_glyph.c
+@@ -150,8 +150,8 @@ int bg_SetBitmapSize(bg_t *bg, int w, int h)
+
+ void bg_SetBitmapPixel(bg_t *bg, int x, int y, int value)
+ {
+-  assert( x < bg->bitmap_width );
+-  assert( y < bg->bitmap_height );
+   assert( x >= 0 );
+   assert( y >= 0 );
+   bg->bitmap_data[y*bg->bitmap_width + x] = value;
+```
+
+即删除两项字体数据检测。然后编译 bdfconv。
+
+转换：
+
+```bash
+../u8g2/tools/font/bdfconv/bdfconv -b 0 -f 1 -M myfont.map -n u8g2_font_wqy12_t_myfont -o _u8g2_font_wqy12_t_myfont.c ../u8g2_wqy/bdf/wenquanyi_9pt.bdf
+echo '#include "myfont.h"' > u8g2_font_wqy12_t_myfont.c
+cat _u8g2_font_wqy12_t_myfont.c >> u8g2_font_wqy12_t_myfont.c
+rm _u8g2_font_wqy12_t_myfont.c
+```
+
+## arduino 处理
+
+增加头文件 `myfont.h`：
+
+```h
+#ifndef _MYFONT_H
+#define _MYFONT_H
+
+#include <stdint.h>
+#include <stddef.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#ifndef U8G2_USE_LARGE_FONTS
+#define U8G2_USE_LARGE_FONTS
+#endif
+
+#ifndef U8X8_FONT_SECTION
+
+#ifdef __GNUC__
+#  define U8X8_SECTION(name) __attribute__ ((section (name)))
+#else
+#  define U8X8_SECTION(name)
+#endif
+
+#if defined(__GNUC__) && defined(__AVR__)
+#  define U8X8_FONT_SECTION(name) U8X8_SECTION(".progmem." name)
+#endif
+
+#if defined(ESP8266)
+#  define U8X8_FONT_SECTION(name) __attribute__((section(".text." name)))
+#endif
+
+#ifndef U8X8_FONT_SECTION
+#  define U8X8_FONT_SECTION(name) 
+#endif
+
+#endif
+
+#ifndef U8G2_FONT_SECTION
+#define U8G2_FONT_SECTION(name) U8X8_FONT_SECTION(name) 
+#endif
+
+extern const uint8_t u8g2_font_wqy12_t_myfont[] U8G2_FONT_SECTION("u8g2_font_wqy12_t_myfont");
+
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
+```
+
+然后在 ino 中 `#include "myfont.h"`。
