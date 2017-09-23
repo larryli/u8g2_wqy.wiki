@@ -29,4 +29,24 @@ txt 文本文件可以换行，也可以存在重复的字符。但不能含有 
 ```
 echo '32-128,' > myfont.map
 cat str.txt | iconv -f utf-8 -t c99 | sed 's/\\u\([0-9a-f]\{4\}\)/\$\1,\n/g' | sort | uniq | sed '/^$/d' | tr '/a-f/' '/A-F/' >> myfont.map
+# Mac
+# cat str.txt | iconv -f utf-8 -t c99 | sed 's/\\u\([0-9a-f]\{4\}\)/\$\1,\'$'\n/g' | sort | uniq | sed '/^$/d' | tr '/a-f/' '/A-F/' >> myfont.map
+```
+
+得到 `myfont.map`：
+
+```
+32-128,
+$4E00,
+$4E09,
+$4E3B,
+$4E8C,
+$5355,
+$53D6,
+$56DE,
+$5B9A,
+$6D88,
+$786E,
+$83DC,
+$8FD4,
 ```
