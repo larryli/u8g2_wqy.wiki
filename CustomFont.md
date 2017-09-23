@@ -136,3 +136,6 @@ extern const uint8_t u8g2_font_wqy12_t_myfont[] U8G2_FONT_SECTION("u8g2_font_wqy
 ```
 
 然后在 ino 中 `#include "myfont.h"`。
+
+![自定义字库显示](
+custom.jpg)
